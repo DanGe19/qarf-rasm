@@ -21,6 +21,7 @@ anchoring (part A) and global spatial attention (part B) add anything.
 | `qarf/na_fallback.py` | pure-PyTorch neighborhood attention so the model runs (fwd + bwd) on CPU / without `natten`; use real `natten` on GPU |
 | `third_party/RASM/` | the official RASM repo as a **git submodule** (MIT), untouched |
 | `qarf/backbone.py` | imports `RASM` from the submodule; on CPU / without `natten` it swaps in `na_fallback` |
+| `eval.py` | the report's evaluation: 6 metrics (repair, whole, clean, outside, sel_obj, oth_obj) and scene-level bootstrap CIs (`--compare A.json B.json [--by_version]`) |
 | `train.py` | minimal trainer; `--no_qarf`, `--no_anchoring`, `--no_spatial_attention`, `--mode local` give the report's pairs and controls |
 | `tests/test_qarf.py` | wiring checks (see below); these are unit tests, not the report's experiments |
 
@@ -52,6 +53,20 @@ model = RASMQARF(img_size=256, embed_dim=32, win_size=10, token_projection="line
 model.load_backbone(torch.load("RASM_ISTD+.pth"))          # optional: released RASM weights
 pred, aux = model(x, mq, return_aux=True)                  # x (B,3,H,W) in [0,1], mq (B,1,H,W) query mask
 loss, parts = qarf_loss(pred, x, yq, mq, eq, eu, aux_logits=aux)
+```
+
+## Reproducing the report's table on RASM
+
+```bash
+# 1. train the pair (same seed/data/schedule; only QARF differs) and the controls
+python train.py --root data/desobav2 --out runs/rasm      --no_qarf
+python train.py --root data/desobav2 --out runs/rasm_qarf
+python train.py --root data/desobav2 --out runs/rasm_local --mode local
+# 2. score each on the 200-image test set (needs manifest.csv: name,scene,version)
+python eval.py --root data/test200 --ckpt runs/rasm/last.pth      --out results/rasm.json
+python eval.py --root data/test200 --ckpt runs/rasm_qarf/last.pth --out results/rasm_qarf.json
+# 3. paired comparison with 95% CIs from 10,000 scene resamples
+python eval.py --compare results/rasm_qarf.json results/rasm.json --by_version
 ```
 
 ## Notes for the final report
