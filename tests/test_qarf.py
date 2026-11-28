@@ -1,6 +1,7 @@
 """Checks that QARF is wired into RASM the way the report describes.
 
-Run:  python -m pytest tests -q      (CPU is fine; uses the pure-PyTorch neighborhood-attention fallback)
+Run:  git submodule update --init && python -m pytest tests -q
+(CPU is fine: qarf.backbone swaps in the pure-PyTorch neighborhood-attention fallback there.)
 """
 import os
 import sys
@@ -10,15 +11,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from third_party.rasm import model as rasm_model          # noqa: E402
-from qarf.na_fallback import NeighborhoodAttention2D      # noqa: E402
-
-# On CPU natten (>=0.21) cannot run backward, so use the fallback kernel for these tests.
-if not torch.cuda.is_available():
-    rasm_model.NeighborhoodAttention = NeighborhoodAttention2D
-
-from third_party.rasm.model import RASM                   # noqa: E402
-from qarf import RASMQARF, qarf_loss                      # noqa: E402
+from qarf import RASM, RASMQARF, qarf_loss, USING_NATTEN_FALLBACK  # noqa: E402
 
 torch.manual_seed(0)
 S = 128  # image size for the tests (fast); the backbone itself is resolution-agnostic
@@ -105,3 +98,12 @@ def test_param_budget():
     n_back = sum(p.numel() for p in model.backbone_parameters())
     print(f"\nRASM backbone: {n_back/1e6:.2f}M   QARF: {n_qarf/1e6:.2f}M  (+{100*n_qarf/n_back:.1f}%)")
     assert 0.5e6 < n_qarf < 3e6
+
+
+def test_backbone_is_the_submodule():
+    """The backbone must come from third_party/RASM (untouched upstream), not a vendored copy."""
+    import inspect
+    from qarf.backbone import RASM_DIR
+    assert os.path.abspath(inspect.getfile(RASM)).startswith(os.path.abspath(RASM_DIR))
+    if not torch.cuda.is_available():
+        assert USING_NATTEN_FALLBACK

@@ -29,8 +29,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from third_party.rasm.model import RASM          # noqa: E402
-from qarf import RASMQARF, qarf_loss             # noqa: E402
+from qarf import RASM, RASMQARF, qarf_loss       # noqa: E402
 
 
 class PairedShadowDataset(Dataset):

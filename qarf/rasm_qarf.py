@@ -14,7 +14,7 @@ keeps training through its own path. Corrections start at zero, so at initialisa
 import torch
 import torch.nn as nn
 
-from third_party.rasm.model import RASM
+from .backbone import RASM
 from .qarf import QARF
 
 

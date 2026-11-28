@@ -19,9 +19,10 @@ anchoring (part A) and global spatial attention (part B) add anything.
 | `qarf/rasm_qarf.py` | `RASMQARF`: RASM with read-only taps at bottleneck 1/8 + encoder 1/4 and corrections at bottleneck 1/8 + decoder 1/4 (the ShadowFormer/DRUNet sites of the report) |
 | `qarf/losses.py` | eq. (1) of the report + aux BCE |
 | `qarf/na_fallback.py` | pure-PyTorch neighborhood attention so the model runs (fwd + bwd) on CPU / without `natten`; use real `natten` on GPU |
-| `third_party/rasm/model.py` | RASM's `model.py` (MIT), untouched except an optional `natten` import |
+| `third_party/RASM/` | the official RASM repo as a **git submodule** (MIT), untouched |
+| `qarf/backbone.py` | imports `RASM` from the submodule; on CPU / without `natten` it swaps in `na_fallback` |
 | `train.py` | minimal trainer; `--no_qarf`, `--no_anchoring`, `--no_spatial_attention`, `--mode local` give the report's pairs and controls |
-| `tests/test_qarf.py` | wiring checks (see below) |
+| `tests/test_qarf.py` | wiring checks (see below); these are unit tests, not the report's experiments |
 
 Controls from the report are switches:
 `use_anchoring=False` (without A), `use_spatial_attention=False` (without B), `qarf_mode="local"` (local mixers instead of global attention + registers).
@@ -31,8 +32,9 @@ Parameter count (embed_dim 32): RASM 5.16M, QARF +0.88M (+17%).
 ## Install
 
 ```bash
+git clone --recurse-submodules https://github.com/DanGe19/qarf-rasm.git   # or: git submodule update --init
 pip install torch timm einops pillow numpy pytest
-pip install natten            # GPU only; CPU falls back to qarf/na_fallback.py automatically in the tests
+pip install natten            # GPU only; on CPU qarf.backbone falls back to qarf/na_fallback.py
 ```
 
 ## Verified (CPU, `python -m pytest tests -q`)
