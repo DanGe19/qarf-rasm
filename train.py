@@ -67,7 +67,9 @@ def build_model(args):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--root", required=True)
+    p.add_argument("--root", default="", help="folder dataset (x/ yq/ mq/ eq/ eu/); or use --mib")
+    p.add_argument("--mib", action="store_true", help="use the Make-It-Belong handoff pipeline (env MIB_HANDOFF, MIB_DATA)")
+    p.add_argument("--max_rows", type=int, default=0, help="debug: limit number of training tuples")
     p.add_argument("--out", required=True)
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--epochs", type=int, default=50)
@@ -96,13 +98,25 @@ def main():
     n = sum(p.numel() for p in model.parameters()) / 1e6
     print(f"model: {type(model).__name__}  params {n:.2f}M  device {dev}")
 
-    ds = PairedShadowDataset(args.root, args.size, train=True)
-    dl = DataLoader(ds, batch_size=args.bs, shuffle=True, num_workers=args.workers, drop_last=True, pin_memory=True)
+    if args.mib:
+        from qarf.mib_data import MIBTrainDataset, load_rows
+        rows = load_rows(role="train")
+        if args.max_rows:
+            rows = rows[:args.max_rows]
+        ds = MIBTrainDataset(os.environ["MIB_DATA"], rows=rows, res=args.size, seed=args.seed)
+        print(f"MIB training tuples: {len(ds)}")
+    else:
+        assert args.root, "--root or --mib required"
+        ds = PairedShadowDataset(args.root, args.size, train=True)
+    dl = DataLoader(ds, batch_size=args.bs, shuffle=True, num_workers=args.workers, drop_last=True,
+                    pin_memory=True, persistent_workers=args.workers > 0)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs * len(dl), eta_min=1e-6)
     scaler = torch.amp.GradScaler(enabled=(dev == "cuda"))
 
     for ep in range(args.epochs):
+        if hasattr(ds, "set_epoch"):
+            ds.set_epoch(ep)
         model.train()
         run = {}
         for it, (x, yq, mq, eq, eu) in enumerate(dl):
@@ -122,6 +136,9 @@ def main():
             scaler.step(opt); scaler.update(); sched.step()
             for k, v in parts.items():
                 run[k] = run.get(k, 0.0) + v.item()
+            if it % 1000 == 0 and it > 0:
+                torch.save({"state_dict": model.state_dict(), "args": vars(args), "epoch": ep, "it": it},
+                           os.path.join(args.out, "last.pth"))
             if it % 100 == 0:
                 print(f"ep {ep} it {it}/{len(dl)} loss {loss.item():.4f} " +
                       " ".join(f"{k} {v.item():.4f}" for k, v in parts.items()), flush=True)
