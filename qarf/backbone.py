@@ -41,6 +41,26 @@ def _want_real_natten():
 
 
 USING_NATTEN_FALLBACK = False
+
+
+def _compat_natten():
+    """RASM was written for natten <= 0.17 (``NeighborhoodAttention2D(dim, kernel_size, dilation,
+    num_heads, qkv_bias, qk_scale, attn_drop, proj_drop)``). natten >= 0.20 renamed/removed
+    arguments. Wrap the installed class so RASM's call site works unchanged."""
+    import inspect
+    import natten
+    NA = natten.NeighborhoodAttention2D
+    params = inspect.signature(NA.__init__).parameters
+    if "attn_drop" in params:            # old API, nothing to do
+        return
+    class NeighborhoodAttention2D(NA):   # noqa: N801
+        def __init__(self, dim, kernel_size=7, dilation=1, num_heads=8, qkv_bias=True,
+                     qk_scale=None, attn_drop=0.0, proj_drop=0.0, **unused):
+            super().__init__(embed_dim=dim, num_heads=num_heads, kernel_size=kernel_size,
+                             dilation=dilation, qkv_bias=qkv_bias, qk_scale=qk_scale, proj_drop=proj_drop)
+    natten.NeighborhoodAttention2D = NeighborhoodAttention2D
+
+
 if "natten" not in sys.modules and not _want_real_natten():
     from . import na_fallback
     stub = types.ModuleType("natten")
@@ -48,6 +68,8 @@ if "natten" not in sys.modules and not _want_real_natten():
     stub.__version__ = "qarf-fallback"
     sys.modules["natten"] = stub
     USING_NATTEN_FALLBACK = True
+else:
+    _compat_natten()
 
 # RASM's model.py does ``import utils`` but never uses it; its utils package pulls in
 # natsort/cv2/sklearn etc. that are irrelevant to the network. Give it an empty module
