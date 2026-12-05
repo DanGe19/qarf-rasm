@@ -13,3 +13,7 @@ Load with `RASMQARF(...).load_backbone(torch.load(path)["state_dict"])` or `RASM
 
 2026-12-05 04:26 UTC: pod stopped by the user's request while RASM+QARF was at epoch 5/10; that run and the
 local control still need to be trained (`bash chain.sh` steps 2-5) — the baseline does not need re-training.
+
+| rasm_qarf | RASM + QARF (6.03M) | 2026-12-05 14:22 - 16:11 UTC (109 min, A40, pod tlbblghatvcko4) |
+
+Inference: RASM 61.1 ms/img, RASM+QARF 70.9 ms/img (A40, batch 1, fp32). Comparison: `results/compare_qarf_vs_rasm.txt`.
