@@ -20,3 +20,6 @@ Inference: RASM 61.1 ms/img, RASM+QARF 70.9 ms/img (A40, batch 1, fp32). Compari
 | rasm_local | RASM + local control (5.99M) | 2026-12-05 16:12 - 18:01 UTC (109 min, A40) |
 
 Local control inference: 53.1 ms/img. Comparisons: `results/compare_local_vs_rasm.txt`, `results/compare_qarf_vs_local.txt`.
+
+Checkpoints: `checkpoints/rasm_qarf_ep10.pth` (RASM+QARF, 24.2 MB), `checkpoints/rasm_local_ep10.pth` (RASM+local control, 24.1 MB).
+All three load through `eval.py --ckpt` (architecture is read from the saved args).
