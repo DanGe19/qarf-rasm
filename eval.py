@@ -95,17 +95,17 @@ def per_image_metrics(p, x, yq, mq, eq, eu, version):
 
 # ----------------------------------------------------------------------------- model
 def build_model_from_ckpt(ckpt_path, device):
-    from qarf import RASM, RASMQARF
+    from qarf import RASM, RASMQARF, SFRNetBackbone, SFRNetQARF
     ck = torch.load(ckpt_path, map_location="cpu")
     args = ck.get("args", {})
-    kw = dict(img_size=args.get("size", 256), embed_dim=32, win_size=10,
-              token_projection="linear", token_mlp="leff")
-    if args.get("no_qarf", False) or not any(k.startswith("qarf.") for k in ck["state_dict"]):
-        model = RASM(**kw)
+    has_qarf = any(k.startswith("qarf.") for k in ck["state_dict"])
+    qkw = dict(use_anchoring=not args.get("no_anchoring", False),
+               use_spatial_attention=not args.get("no_spatial_attention", False), qarf_mode=args.get("mode", "qarf"))
+    if args.get("arch", "rasm") == "sfrnet":
+        model = SFRNetQARF(**qkw) if has_qarf else SFRNetBackbone()
     else:
-        model = RASMQARF(**kw, use_anchoring=not args.get("no_anchoring", False),
-                         use_spatial_attention=not args.get("no_spatial_attention", False),
-                         qarf_mode=args.get("mode", "qarf"))
+        kw = dict(img_size=args.get("size", 256), embed_dim=32, win_size=10, token_projection="linear", token_mlp="leff")
+        model = RASMQARF(**kw, **qkw) if has_qarf else RASM(**kw)
     sd = {k.replace("module.", "", 1): v for k, v in ck["state_dict"].items()}
     model.load_state_dict(sd, strict=True)
     return model.to(device).eval(), type(model).__name__

@@ -16,13 +16,15 @@ anchoring (part A) and global spatial attention (part B) add anything.
 | file | content |
 |---|---|
 | `qarf/qarf.py` | the QARF branch: tokens on the 1/8 grid, **A** query anchoring (per-position geometry + query token from masked average and shape descriptor), **B** 3 attention blocks with query token + 4 registers, two zero-initialised correction heads (1/8, 1/4), aux head |
+| `qarf/sfrnet_qarf.py` | `SFRNetQARF`: second backbone — the SFR-Net / LaMa FFC-ResNet generator (Han & Lee, Multimedia Systems 2025; code Nov 2026, [repo](https://github.com/DongHyun99/SFRNet)), 51M params, taps at encoder 1/4 + bottleneck 1/8, corrections at bottleneck + decoder 1/4. Used with the query mask as 4th channel and the raw full-image output (no inpainting compositing, no colour post-processing) |
 | `qarf/rasm_qarf.py` | `RASMQARF`: RASM with read-only taps at bottleneck 1/8 + encoder 1/4 and corrections at bottleneck 1/8 + decoder 1/4 (the ShadowFormer/DRUNet sites of the report) |
 | `qarf/losses.py` | eq. (1) of the report + aux BCE |
 | `qarf/na_fallback.py` | pure-PyTorch neighborhood attention so the model runs (fwd + bwd) on CPU / without `natten`; use real `natten` on GPU |
 | `third_party/RASM/` | the official RASM repo as a **git submodule** (MIT), untouched |
+| `third_party/SFRNet/` | the official SFR-Net repo as a **git submodule** (MIT), untouched |
 | `qarf/backbone.py` | imports `RASM` from the submodule; on CPU / without `natten` it swaps in `na_fallback` |
 | `eval.py` | the report's evaluation: 6 metrics (repair, whole, clean, outside, sel_obj, oth_obj) and scene-level bootstrap CIs (`--compare A.json B.json [--by_version]`) |
-| `train.py` | minimal trainer; `--no_qarf`, `--no_anchoring`, `--no_spatial_attention`, `--mode local` give the report's pairs and controls |
+| `train.py` | minimal trainer; `--arch rasm|sfrnet`; `--no_qarf`, `--no_anchoring`, `--no_spatial_attention`, `--mode local` give the report's pairs and controls |
 | `tests/test_qarf.py` | wiring checks (see below); these are unit tests, not the report's experiments |
 
 Controls from the report are switches:

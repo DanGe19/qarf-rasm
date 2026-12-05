@@ -29,7 +29,7 @@ from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from qarf import RASM, RASMQARF, qarf_loss       # noqa: E402
+from qarf import RASM, RASMQARF, SFRNetBackbone, SFRNetQARF, qarf_loss  # noqa: E402
 
 
 class PairedShadowDataset(Dataset):
@@ -58,11 +58,12 @@ class PairedShadowDataset(Dataset):
 
 
 def build_model(args):
+    qkw = dict(use_anchoring=not args.no_anchoring, use_spatial_attention=not args.no_spatial_attention,
+               qarf_mode=args.mode)
+    if args.arch == "sfrnet":
+        return SFRNetBackbone() if args.no_qarf else SFRNetQARF(**qkw)
     kw = dict(img_size=args.size, embed_dim=32, win_size=10, token_projection="linear", token_mlp="leff")
-    if args.no_qarf:
-        return RASM(**kw)
-    return RASMQARF(**kw, use_anchoring=not args.no_anchoring,
-                    use_spatial_attention=not args.no_spatial_attention, qarf_mode=args.mode)
+    return RASM(**kw) if args.no_qarf else RASMQARF(**kw, **qkw)
 
 
 def main():
@@ -77,7 +78,8 @@ def main():
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--init_backbone", default="", help="plain RASM checkpoint to start from")
+    p.add_argument("--arch", choices=["rasm", "sfrnet"], default="rasm")
+    p.add_argument("--init_backbone", default="", help="backbone checkpoint to start from (RASM .pth, or SFR-Net sfrnet_istd_plus.pth / LaMa .ckpt)")
     p.add_argument("--no_qarf", action="store_true")
     p.add_argument("--no_anchoring", action="store_true")
     p.add_argument("--no_spatial_attention", action="store_true")
@@ -91,10 +93,13 @@ def main():
 
     model = build_model(args).to(dev)
     if args.init_backbone:
-        sd = torch.load(args.init_backbone, map_location="cpu")
-        sd = sd.get("state_dict", sd)
-        sd = {k.replace("module.", "", 1): v for k, v in sd.items()}
-        (model.load_backbone if hasattr(model, "load_backbone") else model.load_state_dict)(sd)
+        if args.arch == "sfrnet":
+            print("init from", args.init_backbone, model.load_pretrained(args.init_backbone))
+        else:
+            sd = torch.load(args.init_backbone, map_location="cpu")
+            sd = sd.get("state_dict", sd)
+            sd = {k.replace("module.", "", 1): v for k, v in sd.items()}
+            (model.load_backbone if hasattr(model, "load_backbone") else model.load_state_dict)(sd)
     n = sum(p.numel() for p in model.parameters()) / 1e6
     print(f"model: {type(model).__name__}  params {n:.2f}M  device {dev}")
 

@@ -1,3 +1,6 @@
 [submodule "third_party/RASM"]
 	path = third_party/RASM
 	url = https://github.com/CalcuLuUus/RASM.git
+[submodule "third_party/SFRNet"]
+	path = third_party/SFRNet
+	url = https://github.com/DongHyun99/SFRNet.git
