@@ -1,0 +1,26 @@
+A = RASMQARF (/workspace/results/rasm_qarf.json)    [RASM + QARF]
+B = RASMQARF (/workspace/results/rasm_local.json)   [RASM + local control]
+percent change of A relative to B; negative = A lower; 95% CI from 10000 scene resamples
+
+group      metric      A x1e3   B x1e3  change%   CI low  CI high  established
+all        repair      66.878   69.512     -3.8     -6.9     -0.7  yes  (n=40)
+all        whole       10.437   11.046     -5.5    -11.3      1.2  no  (n=40)
+all        clean        7.837    7.819      0.2     -9.5     14.1  no  (n=40)
+all        outside      9.078    9.678     -6.2    -13.3      1.9  no  (n=40)
+all        sel_obj      6.482    6.525     -0.7     -3.6      2.5  no  (n=40)
+missing    repair      82.548   86.289     -4.3     -9.0      0.8  no  (n=40)
+missing    whole       12.732   13.782     -7.6    -16.7      2.7  no  (n=40)
+missing    outside     10.838   11.924     -9.1    -20.2      3.8  no  (n=40)
+missing    sel_obj      6.864    6.933     -1.0     -4.7      3.2  no  (n=40)
+intensity  repair      53.550   55.209     -3.0     -7.7      2.0  no  (n=40)
+intensity  whole        8.205    8.805     -6.8    -10.4     -3.1  yes  (n=40)
+intensity  outside      6.983    7.516     -7.1    -11.3     -2.9  yes  (n=40)
+intensity  sel_obj      5.995    6.085     -1.5     -4.1      1.2  no  (n=40)
+displaced  repair      75.448   80.217     -5.9     -9.6     -2.5  yes  (n=40)
+displaced  whole       13.822   14.914     -7.3    -13.3     -1.8  yes  (n=40)
+displaced  outside     11.081   12.045     -8.0    -16.0     -0.6  yes  (n=40)
+displaced  sel_obj      7.403    7.393      0.1     -2.9      3.7  no  (n=40)
+duplicated repair      55.966   56.331     -0.6     -9.5      8.5  no  (n=40)
+duplicated whole        9.591    9.909     -3.2     -9.4      5.8  no  (n=40)
+duplicated outside      8.651    9.086     -4.8    -11.2      5.1  no  (n=40)
+duplicated sel_obj      6.306    6.319     -0.2     -4.6      5.2  no  (n=40)

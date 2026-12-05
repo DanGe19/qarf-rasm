@@ -17,3 +17,6 @@ local control still need to be trained (`bash chain.sh` steps 2-5) — the basel
 | rasm_qarf | RASM + QARF (6.03M) | 2026-12-05 14:22 - 16:11 UTC (109 min, A40, pod tlbblghatvcko4) |
 
 Inference: RASM 61.1 ms/img, RASM+QARF 70.9 ms/img (A40, batch 1, fp32). Comparison: `results/compare_qarf_vs_rasm.txt`.
+| rasm_local | RASM + local control (5.99M) | 2026-12-05 16:12 - 18:01 UTC (109 min, A40) |
+
+Local control inference: 53.1 ms/img. Comparisons: `results/compare_local_vs_rasm.txt`, `results/compare_qarf_vs_local.txt`.
