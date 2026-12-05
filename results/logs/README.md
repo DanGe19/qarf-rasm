@@ -7,3 +7,9 @@ Test set: 40 held-out (model_selection) scenes x 5 families = 200 images (`qarf/
 | run | model | wall time |
 |---|---|---|
 | rasm | RASM (5.16M) | 02:07 - 03:37 UTC (90 min) |
+
+Checkpoint: `checkpoints/rasm_baseline_ep10.pth` (RASM baseline, end of epoch 10, 20.7 MB).
+Load with `RASMQARF(...).load_backbone(torch.load(path)["state_dict"])` or `RASM(...).load_state_dict(...)`.
+
+2026-12-05 04:26 UTC: pod stopped by the user's request while RASM+QARF was at epoch 5/10; that run and the
+local control still need to be trained (`bash chain.sh` steps 2-5) — the baseline does not need re-training.
