@@ -71,3 +71,13 @@ def test_param_count():
     nq = sum(p.numel() for p in model.qarf_parameters()) / 1e6
     print(f"\nSFR-Net generator: {nb:.2f}M   QARF: {nq:.2f}M  (+{100*nq/nb:.1f}%)")
     assert 45 < nb < 55            # big-lama generator is ~51M
+
+
+def test_autocast_runs_and_is_finite():
+    """FFTs must not run in reduced precision (fp16 NaN'd on GPU; cuFFT has no bf16).
+    On CPU, autocast uses bf16: the patched Fourier unit must still run and stay finite."""
+    model = SFRNetQARF().eval()
+    x, mq, *_ = _batch(1)
+    with torch.no_grad(), torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        y = model(x, mq)
+    assert torch.isfinite(y.float()).all()

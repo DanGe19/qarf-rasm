@@ -29,7 +29,21 @@ if not os.path.exists(os.path.join(SFRNET_DIR, "models", "ffc.py")):
 if SFRNET_DIR not in sys.path:
     sys.path.insert(0, SFRNET_DIR)
 
-from models.ffc import FFCResNetGenerator  # noqa: E402  (third_party/SFRNet, untouched)
+from models import ffc as _ffc                # noqa: E402  (third_party/SFRNet, untouched)
+from models.ffc import FFCResNetGenerator  # noqa: E402
+
+
+def _fourier_unit_fp32(self, x, _orig=_ffc.FourierUnit.forward):
+    """cuFFT has no bf16 and fp16 FFTs overflow here (NaN from the first step under fp16 autocast,
+    checked on a real batch). Run the Fourier unit in fp32 and hand back the caller's dtype; every
+    other layer still uses mixed precision. Numerically identical to the original in fp32."""
+    if x.dtype == torch.float32 and not torch.is_autocast_enabled():
+        return _orig(self, x)
+    with torch.autocast(device_type=x.device.type, enabled=False):
+        return _orig(self, x.float()).to(x.dtype)
+
+
+_ffc.FourierUnit.forward = _fourier_unit_fp32
 
 
 def _tuple_to_tensor(x):
