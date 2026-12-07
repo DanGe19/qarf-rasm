@@ -23,3 +23,15 @@ Local control inference: 53.1 ms/img. Comparisons: `results/compare_local_vs_ras
 
 Checkpoints: `checkpoints/rasm_qarf_ep10.pth` (RASM+QARF, 24.2 MB), `checkpoints/rasm_local_ep10.pth` (RASM+local control, 24.1 MB).
 All three load through `eval.py --ckpt` (architecture is read from the saved args).
+
+## SFR-Net (second backbone), RunPod RTX 4090, 2026-12-07
+
+Fine-tuned from the released `sfrnet_istd_plus.pth` with the report's loss, 10 epochs, bs 8, lr 1e-4, bf16 autocast
+(fp16 gave NaN from step 0; Fourier units run in fp32), raw full-image generator output (no compositing, no colour post-processing).
+
+| run | model | wall time |
+|---|---|---|
+| sfrnet | SFR-Net generator (50.98M) | 16:28 - 17:28 UTC (60 min) |
+| sfrnet_qarf | SFR-Net + QARF (51.94M) | 17:28 - 18:37 UTC (69 min) |
+
+Inference: 71.5 ms/img (SFR-Net), 72.4 ms/img (+QARF). Comparison: `results/compare_sfrnet_qarf_vs_sfrnet.txt`.
