@@ -38,3 +38,16 @@ Inference: 71.5 ms/img (SFR-Net), 72.4 ms/img (+QARF). Comparison: `results/comp
 | sfrnet_local | SFR-Net + local control (51.89M) | 18:39 - 19:46 UTC (67 min) |
 
 Local control inference: 79.5 ms/img. Comparisons: `results/compare_sfrnet_local_vs_sfrnet.txt`, `results/compare_sfrnet_qarf_vs_local.txt`.
+
+## SFR-Net checkpoints (not in git, ~200 MB each)
+
+Stored in the project Google Drive (jychen227@gmail.com), folder `My Drive/qarf-rasm checkpoints/`:
+
+| file | bytes | sha256 (prefix) |
+|---|---|---|
+| sfrnet_baseline_ep10.pth | 204,551,452 | 815b9a11f852a319 |
+| sfrnet_qarf_ep10.pth | 208,409,033 | c10124b083fbbf0b |
+| sfrnet_local_ep10.pth | 208,226,417 | f2335974783dfe43 |
+
+Each is `{state_dict, args, epoch}` from `train.py --arch sfrnet`; `eval.py --ckpt` reads the architecture from `args`.
+Pod qarf-sfrnet was stopped on 2026-12-07 after the copies were verified.
