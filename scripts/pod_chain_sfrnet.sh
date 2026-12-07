@@ -6,7 +6,8 @@ pip install -q omegaconf scikit-image 2>&1 | tail -1
 mkdir -p /workspace/pretrained && [ -f /workspace/pretrained/sfrnet_istd_plus.pth ] || \
   wget -q -O /workspace/pretrained/sfrnet_istd_plus.pth https://huggingface.co/Donghyun99/SFRNet/resolve/main/sfrnet_istd_plus.pth
 ls -la /workspace/pretrained
-COMMON="--mib --arch sfrnet --size 256 --epochs 10 --bs 8 --workers 8 --lr 1e-4 --seed 0 --init_backbone /workspace/pretrained/sfrnet_istd_plus.pth"
+WORKERS=${WORKERS:-$(( $(nproc) > 24 ? 20 : 8 ))}
+COMMON="--mib --arch sfrnet --size 256 --epochs 10 --bs 8 --workers $WORKERS --lr 1e-4 --seed 0 --init_backbone /workspace/pretrained/sfrnet_istd_plus.pth"
 mkdir -p /workspace/runs /workspace/results
 echo "=== SFRNET START $(date)"
 python -W ignore train.py $COMMON --out /workspace/runs/sfrnet --no_qarf > /workspace/runs/sfrnet.log 2>&1
