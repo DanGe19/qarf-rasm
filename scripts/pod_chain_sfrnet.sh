@@ -6,7 +6,11 @@ pip install -q omegaconf scikit-image 2>&1 | tail -1
 mkdir -p /workspace/pretrained && [ -f /workspace/pretrained/sfrnet_istd_plus.pth ] || \
   wget -q -O /workspace/pretrained/sfrnet_istd_plus.pth https://huggingface.co/Donghyun99/SFRNet/resolve/main/sfrnet_istd_plus.pth
 ls -la /workspace/pretrained
-WORKERS=${WORKERS:-$(( $(nproc) > 24 ? 20 : 8 ))}
+# container CPU quota (nproc reports the host's cores on RunPod)
+QUOTA=$(awk '{ if ($1=="max") print 0; else printf "%d", $1/$2 }' /sys/fs/cgroup/cpu.max 2>/dev/null || echo 0)
+[ "${QUOTA:-0}" -gt 0 ] || QUOTA=8
+WORKERS=${WORKERS:-$(( QUOTA > 4 ? QUOTA - 2 : 2 ))}
+echo "cpu quota $QUOTA -> workers $WORKERS"
 COMMON="--mib --arch sfrnet --size 256 --epochs 10 --bs 8 --workers $WORKERS --lr 1e-4 --seed 0 --init_backbone /workspace/pretrained/sfrnet_istd_plus.pth"
 mkdir -p /workspace/runs /workspace/results
 echo "=== SFRNET START $(date)"
