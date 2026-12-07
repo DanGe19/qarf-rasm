@@ -85,6 +85,9 @@ def main():
     p.add_argument("--no_spatial_attention", action="store_true")
     p.add_argument("--mode", choices=["qarf", "local"], default="qarf")
     p.add_argument("--aux_weight", type=float, default=1.0)
+    p.add_argument("--amp", choices=["auto", "fp16", "bf16", "none"], default="auto",
+                   help="mixed precision; auto = fp16 for RASM (as in the finished runs), bf16 for SFR-Net "
+                        "(its activations overflow fp16: NaN from step 0)")
     args = p.parse_args()
 
     torch.manual_seed(args.seed); random.seed(args.seed); np.random.seed(args.seed)
@@ -117,7 +120,12 @@ def main():
                     pin_memory=True, persistent_workers=args.workers > 0)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs * len(dl), eta_min=1e-6)
-    scaler = torch.amp.GradScaler(enabled=(dev == "cuda"))
+    amp = args.amp if args.amp != "auto" else ("bf16" if args.arch == "sfrnet" else "fp16")
+    if dev != "cuda":
+        amp = "none"
+    amp_dtype = {"fp16": torch.float16, "bf16": torch.bfloat16}.get(amp)
+    scaler = torch.amp.GradScaler(enabled=(amp == "fp16"))
+    print(f"mixed precision: {amp}")
 
     for ep in range(args.epochs):
         if hasattr(ds, "set_epoch"):
@@ -126,7 +134,7 @@ def main():
         run = {}
         for it, (x, yq, mq, eq, eu) in enumerate(dl):
             x, yq, mq, eq, eu = (t.to(dev, non_blocking=True) for t in (x, yq, mq, eq, eu))
-            with torch.autocast(device_type="cuda", enabled=(dev == "cuda")):
+            with torch.autocast(device_type="cuda", dtype=amp_dtype or torch.float16, enabled=amp_dtype is not None):
                 if args.no_qarf:
                     pred, aux = model(x, mq), None
                 else:
@@ -134,6 +142,8 @@ def main():
                 loss, parts = qarf_loss(pred.float(), x, yq, mq, eq, eu,
                                         aux_logits=None if aux is None else aux.float(),
                                         aux_weight=args.aux_weight)
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"non-finite loss at epoch {ep} it {it}: {parts}")
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
