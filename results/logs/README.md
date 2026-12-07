@@ -35,3 +35,6 @@ Fine-tuned from the released `sfrnet_istd_plus.pth` with the report's loss, 10 e
 | sfrnet_qarf | SFR-Net + QARF (51.94M) | 17:28 - 18:37 UTC (69 min) |
 
 Inference: 71.5 ms/img (SFR-Net), 72.4 ms/img (+QARF). Comparison: `results/compare_sfrnet_qarf_vs_sfrnet.txt`.
+| sfrnet_local | SFR-Net + local control (51.89M) | 18:39 - 19:46 UTC (67 min) |
+
+Local control inference: 79.5 ms/img. Comparisons: `results/compare_sfrnet_local_vs_sfrnet.txt`, `results/compare_sfrnet_qarf_vs_local.txt`.
