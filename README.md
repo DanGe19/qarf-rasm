@@ -1,4 +1,4 @@
-# QARF on RASM — Query-Anchored Shadow Repair on a 2024 backbone
+# QARF on RASM and SFR-Net — Query-Anchored Shadow Repair on newer backbones
 
 Plug-in of **QARF** (the branch from *Make It Belong: Query-Anchored Shadow Repair*,
 Lurui Wang & Jingyang Chen, EN.601.762 midterm report) into
@@ -10,6 +10,72 @@ it is the same kind of U-shaped encoder–decoder (1, 1/2, 1/4, bottleneck 1/8),
 the mask as a 4th input channel, and is lightweight (5.2M params). Its bottleneck already has
 a *regional* (neighborhood) attention, so it is a sharper test of whether QARF's explicit
 anchoring (part A) and global spatial attention (part B) add anything.
+
+## Results at a glance
+
+QARF (the query-anchored repair branch of the report) was re-implemented and plugged into two
+backbones newer than the report's ShadowFormer (2023) / DRUNet (2021):
+**RASM** (ACM MM 2024, 5.2M params) and **SFR-Net** (Multimedia Systems 2025, 51M params).
+Each backbone was trained three ways from the same seed, data and schedule — plain, **+QARF**, and
+**+local control** (same parameter budget, local mixers instead of query anchoring + global attention) —
+and scored with the report's protocol: 6 MAE metrics (×1e‑3, lower is better) on 40 scenes × 5
+corruption versions, with scene-level paired bootstrap (10,000 resamples, 95% CI).
+A change is called *established* when the CI excludes 0.
+
+![Paired comparisons on both backbones](assets/results_forest.png)
+
+### Headline numbers (all 200 images; MAE ×1e‑3)
+
+| | RASM | +QARF | +local | | SFR-Net | +QARF | +local |
+|---|---|---|---|---|---|---|---|
+| repair (inside E_q) | 68.3 | **66.9** | 69.5 | | 85.1 | **79.9** | 84.7 |
+| whole | 11.4 | **10.4** | 11.0 | | 20.1 | **16.8** | 18.0 |
+| clean | 8.5 | 7.8 | **7.8** | | 15.9 | **12.4** | 14.4 |
+| outside | 10.1 | **9.1** | 9.7 | | 18.5 | **15.2** | 16.2 |
+| sel_obj | 6.8 | **6.5** | 6.5 | | 21.5 | 17.9 | **17.6** |
+| params | 5.16M | 6.03M | 5.99M | | 50.98M | 51.94M | 51.89M |
+| inference, ms/img | 61.1 | 70.9 | 53.1 | | 71.5 | 72.4 | 79.5 |
+
+### Paired changes (% MAE, 95% CI; **bold** = established)
+
+| comparison | metric | RASM | SFR-Net |
+|---|---|---|---|
+| QARF vs backbone | repair | −2.1 [−5.1, 0.9] | −6.0 [−12.8, 1.4] |
+| | whole | **−8.7 [−13.8, −4.2]** | **−16.5 [−22.3, −10.0]** |
+| | outside | **−10.0 [−16.1, −4.5]** | **−17.5 [−24.4, −8.9]** |
+| | sel_obj | **−4.4 [−7.3, −1.2]** | **−16.9 [−20.4, −13.0]** |
+| local vs backbone | repair | +1.7 [−0.8, 4.3] | −0.4 [−7.0, 7.0] |
+| | whole | −3.4 [−11.5, 5.1] | **−10.6 [−15.8, −4.3]** |
+| QARF vs local | repair | **−3.8 [−6.9, −0.7]** | **−5.6 [−10.8, −0.4]** |
+| | whole | −5.5 [−11.3, 1.2] | **−6.6 [−10.8, −2.6]** |
+| | clean | +0.2 [−9.5, 14.1] | **−13.9 [−19.2, −8.8]** |
+
+Full tables, including the per-corruption-version breakdown: [`results/`](results/).
+Run notes and wall times: [`results/logs/README.md`](results/logs/README.md).
+
+### What this shows
+
+* **Query anchoring is what helps the repair region.** Against the parameter-matched local control,
+  QARF lowers repair MAE on both backbones and the CI excludes 0 both times (RASM −3.8%, SFR-Net −5.6%).
+  The local control on its own does nothing for repair (+1.7% / −0.4%, not established).
+* **QARF vs the plain backbone: repair improves but is not established** (−2.1% / −6.0%, CIs cross 0).
+  By corruption version, the gain concentrates in *displaced* (RASM, −3.5%, established) and
+  *intensity* (SFR-Net, −11.2%, established); *duplicated* shows no change.
+* **Everything outside E_q gets reliably better** (whole, outside, sel_obj on both backbones),
+  and the local control also captures part of that, so only part of it is attributable to anchoring.
+* **Cost is small**: +0.88M params / +9.8 ms on RASM, +0.96M params / +0.9 ms on SFR-Net.
+
+### Caveats
+
+* One seed per configuration, 10 epochs, 256 px. The test split is 40 `model_selection` scenes × 5
+  versions; it is drawn the same way as the report's but is **not the report's exact 40 scenes**
+  (that list was not in the handoff).
+* SFR-Net is used in a non-standard way: fine-tuned from the released ISTD+ weights, bf16 autocast
+  (fp16 overflowed; the Fourier units run in fp32), raw full-image output with no inpainting
+  compositing or colour post-processing. Its plain-backbone numbers are therefore much weaker
+  than RASM's and should not be read as SFR-Net's published quality.
+* RASM checkpoints are in [`checkpoints/`](checkpoints/); SFR-Net checkpoints (~200 MB each) are
+  in the project Google Drive (see `results/logs/README.md`).
 
 ## What is implemented
 
