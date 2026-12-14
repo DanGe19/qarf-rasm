@@ -55,9 +55,11 @@ Run notes and wall times: [`results/logs/README.md`](results/logs/README.md).
 
 ### What this shows
 
-* **Query anchoring is what helps the repair region.** Against the parameter-matched local control,
-  QARF lowers repair MAE on both backbones and the CI excludes 0 both times (RASM −3.8%, SFR-Net −5.6%).
-  The local control on its own does nothing for repair (+1.7% / −0.4%, not established).
+* **The repair gain over the local control is not explained by added capacity.** Against the local control
+  (about the same added parameters, keeps part A's per-position geometry, but no global attention: positions
+  never see the query token or registers), QARF lowers repair MAE on both backbones and the CI excludes 0 both
+  times (RASM −3.8%, SFR-Net −5.6%). The local control on its own does nothing for repair (+1.7% / −0.4%, not
+  established). So the comparison isolates part B (global attention shared with the query token), not anchoring.
 * **QARF vs the plain backbone: repair improves but is not established** (−2.1% / −6.0%, CIs cross 0).
   By corruption version, the gain concentrates in *displaced* (RASM, −3.5%, established) and
   *intensity* (SFR-Net, −11.2%, established); *duplicated* shows no change.
